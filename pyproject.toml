@@ -1,0 +1,17 @@
+[project]
+name = "dpdp-compliance-auditor"
+version = "0.1.0"
+description = "Automated DPDP Privacy Policy & Vendor Compliance Auditor"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "python-multipart",
+    "google-genai",
+    "chromadb",
+    "pdfplumber",
+    "pypdf",
+    "reportlab",
+    "pydantic",
+    "python-dotenv",
+]
