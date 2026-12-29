@@ -9,6 +9,7 @@ dependencies = [
     "python-multipart",
     "google-genai",
     "chromadb",
+    "ollama",
     "pdfplumber",
     "pypdf",
     "reportlab",
