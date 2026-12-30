@@ -2,6 +2,7 @@ GREETINGS = {"hi", "hello", "hey", "good morning", "good afternoon", "good eveni
 CLOSINGS = {
     "thanks",
     "thank you",
+    "thankyou",
     "bye",
     "goodbye",
     "end",
