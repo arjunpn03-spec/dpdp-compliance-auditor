@@ -3,6 +3,8 @@ import chromadb
 import ollama
 from pydantic import BaseModel
 
+from app.guardrails import check_conversational_intent, get_copilot_system_prompt
+
 CHROMA_DIR = os.path.join("data", "chroma_db")
 COLLECTION_NAME = "dpdp_statutes"
 EMBED_MODEL = "nomic-embed-text"
@@ -34,7 +36,7 @@ class AuditReport(BaseModel):
 # --- Vector Search & LLM Functions ---
 def get_collection():
     """Connect to the local ChromaDB vector store."""
-
+    
     client = chromadb.PersistentClient(path=CHROMA_DIR)
     return client.get_or_create_collection(name=COLLECTION_NAME)
 
@@ -88,17 +90,12 @@ def audit_policy(policy_text: str) -> dict:
 def answer_question(policy_text: str, question: str) -> str:
     """Answer a follow-up legal question strictly grounded in the policy and DPDP laws."""
 
-    relevant_laws = retrieve_laws(question, top_k=4)
+    canned_reply = check_conversational_intent(question)
+    if canned_reply:
+        return canned_reply
 
-    system_rules = (
-        "You are a strict DPDP Act 2023 & DPDP Rules 2025 compliance assistant. "
-        "Follow these rules:\n"
-        "1. Answer ONLY using facts from the Uploaded Privacy Policy and DPDP Legal Provisions provided.\n"
-        "2. Do NOT use outside knowledge or guess. If the answer is not in the context, reply: "
-        "'I cannot find this information in the uploaded policy or DPDP provisions.'\n"
-        "3. Always cite the exact DPDP Act 2023 section or DPDP Rules 2025 rule.\n"
-        "4. Keep your answer concise, structured in short bullet points, and under 150 words."
-    )
+    relevant_laws = retrieve_laws(question, top_k=4)
+    system_rules = get_copilot_system_prompt()
 
     user_context = f"""--- DPDP LEGAL PROVISIONS ---
     {relevant_laws}
