@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DPDP Shield • Compliance Auditor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    .glass { background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(14px); }
+    .ring-anim { transition: stroke-dashoffset 0.8s ease, stroke 0.4s ease; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <header class="border-b border-slate-800 glass sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl font-extrabold bg-gradient-to-r from-indigo-400 via-cyan-300 to-emerald-300 bg-clip-text text-transparent">
+          DPDP Shield • AI Compliance Auditor
+        </h1>
+        <p class="text-xs text-slate-400">DPDP Act 2023 &amp; Rules 2025 Gap Analysis, Remediation PDF &amp; Legal Copilot</p>
+      </div>
+      <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+        ● Ollama Local RAG Active
+      </span>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-6 py-8 space-y-8">
+    <section class="glass rounded-2xl border border-slate-800 p-6 shadow-xl space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-base font-bold text-white">1. Policy Audit Workspace</h2>
+        <div class="flex gap-2">
+          <button type="button" onclick="loadSample('risky')" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25">Load Non-Compliant Sample</button>
+          <button type="button" onclick="loadSample('safe')" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25">Load Compliant Sample</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="rounded-xl border border-dashed border-slate-700 bg-slate-900/60 p-4 flex flex-col justify-center">
+          <label class="text-xs font-semibold text-slate-300 mb-2">Upload Digital PDF Policy</label>
+          <input id="pdfFile" type="file" accept=".pdf" class="text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:text-white file:font-semibold hover:file:bg-indigo-500" />
+          <p class="text-[11px] text-slate-500 mt-2">Or paste raw policy clauses on the right.</p>
+        </div>
+        <textarea id="rawText" rows="4" placeholder="Paste privacy policy clauses here..." class="w-full rounded-xl bg-slate-900/80 border border-slate-700 p-3 text-sm text-slate-100 placeholder-slate-500 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <button type="button" id="auditBtn" onclick="runAudit()" class="bg-gradient-to-r from-indigo-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 disabled:opacity-50 text-white font-bold text-sm px-6 py-2.5 rounded-xl shadow-lg">
+          Run Statutory Audit
+        </button>
+        <span id="statusMsg" class="hidden text-xs text-cyan-300 animate-pulse">Auditing against 141 DPDP chunks...</span>
+      </div>
+    </section>
+
+    <div id="resultsWrapper" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <section class="lg:col-span-8 space-y-6">
+        <div class="glass rounded-2xl border border-slate-800 p-6 flex flex-wrap items-center justify-between gap-6">
+          <div class="flex items-center gap-5">
+            <div class="relative w-24 h-24">
+              <svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="42" stroke="#1e293b" stroke-width="9" fill="none" />
+                <circle id="scoreRing" class="ring-anim" cx="50" cy="50" r="42" stroke="#6366f1" stroke-width="9" stroke-linecap="round" fill="none" stroke-dasharray="263.89" stroke-dashoffset="263.89" />
+              </svg>
+              <div class="absolute inset-0 flex items-center justify-center font-extrabold text-xl" id="scoreValue">0%</div>
+            </div>
+            <div class="space-y-1.5 max-w-md">
+              <span id="riskBadge" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold uppercase"></span>
+              <p id="summaryText" class="text-xs text-slate-300 leading-relaxed"></p>
+            </div>
+          </div>
+          <button type="button" onclick="downloadPdf()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow">
+            Export Remediation PDF
+          </button>
+        </div>
+
+        <div class="glass rounded-2xl border border-slate-800 p-6">
+          <h3 class="text-sm font-bold text-rose-400 mb-3">Statutory Gaps &amp; Suggested Legal Rewrites</h3>
+          <div id="nonCompliantList" class="space-y-4"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="glass rounded-2xl border border-slate-800 p-5">
+            <h3 class="text-sm font-bold text-emerald-400 mb-3">Verified Compliant Clauses</h3>
+            <div id="compliantList" class="space-y-2.5"></div>
+          </div>
+          <div class="glass rounded-2xl border border-slate-800 p-5">
+            <h3 class="text-sm font-bold text-cyan-300 mb-3">Prioritized Action Checklist</h3>
+            <ul id="checklistItems" class="space-y-2 text-xs text-slate-300 list-disc pl-4"></ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="lg:col-span-4 glass rounded-2xl border border-slate-800 p-5 flex flex-col h-[560px]">
+        <h3 class="text-sm font-bold text-white">DPDP Legal Copilot</h3>
+        <p class="text-[11px] text-slate-400 mb-2">Grounded strictly in this policy &amp; DPDP statutes.</p>
+        <div class="flex flex-wrap gap-1.5 mb-3">
+          <button type="button" onclick="askQuick('Does this meet Section 6 consent withdrawal?')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300">Section 6 Withdrawal?</button>
+          <button type="button" onclick="askQuick('Is a Grievance Officer listed?')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300">Grievance Officer?</button>
+        </div>
+        <div id="chatBox" class="flex-1 overflow-y-auto space-y-2.5 p-3 bg-slate-900/70 rounded-xl border border-slate-800 text-xs mb-3">
+          <div class="text-slate-400 italic">Run an audit, then ask any DPDP question here.</div>
+        </div>
+        <div class="flex gap-2">
+          <input id="chatInput" type="text" placeholder="Ask a question..." onkeydown="if(event.key==='Enter')sendChat()" class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" />
+          <button type="button" onclick="sendChat()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-4 py-2 rounded-xl">Ask</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+    <script>
+    let currentPolicyText = "";
+    let currentAuditResult = null;
+
+    const SAMPLES = {
+      risky: "PRIVACY NOTICE: We collect your name, Aadhaar, phone, GPS location, and contacts when you install our app. Using our app means automatic consent to share your data with ad networks. We store all records permanently even after account deletion and do not provide a grievance officer.",
+      safe: "PRIVACY NOTICE: 1. Notice (Section 5): We collect only name and email for billing. 2. Consent (Section 6): Processed via explicit opt-in; withdraw anytime in one click under Settings. 3. Retention (Section 8): Deleted within 30 days of account closure. 4. Breach & Safeguards (Section 8): Encrypted storage; breaches reported to DPB and users. 5. Rights & Grievance (Sections 11-13): Access, correction, erasure, and nomination supported via DPO at dpo@company.in."
+    };
+
+    function esc(s) {
+      const d = document.createElement("div");
+      d.textContent = String(s ?? "");
+      return d.innerHTML;
+    }
+
+    function loadSample(k) {
+      document.getElementById("pdfFile").value = "";
+      document.getElementById("rawText").value = SAMPLES[k];
+    }
+
+    async function runAudit() {
+      const f = document.getElementById("pdfFile").files[0];
+      const t = document.getElementById("rawText").value.trim();
+      if (!f && !t) return alert("Upload a PDF or paste policy text first.");
+
+      const fd = new FormData();
+      if (f) fd.append("file", f);
+      else fd.append("raw_text", t);
+
+      document.getElementById("auditBtn").disabled = true;
+      document.getElementById("statusMsg").classList.remove("hidden");
+
+      try {
+        const r = await fetch("/api/audit", { method: "POST", body: fd });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Audit failed");
+
+        currentPolicyText = d.extracted_text;
+        currentAuditResult = d.audit_result;
+        renderResults(currentAuditResult);
+      } catch (e) {
+        alert("Error: " + e.message);
+      } finally {
+        document.getElementById("auditBtn").disabled = false;
+        document.getElementById("statusMsg").classList.add("hidden");
+      }
+    }
+
+    function renderResults(res) {
+      document.getElementById("resultsWrapper").classList.remove("hidden");
+      const sc = Math.max(0, Math.min(100, Number(res.compliance_score ?? 0)));
+      document.getElementById("scoreValue").textContent = sc + "%";
+      document.getElementById("summaryText").textContent = res.summary || "";
+
+      const ring = document.getElementById("scoreRing");
+      ring.style.strokeDashoffset = 263.89 - (sc / 100) * 263.89;
+      ring.style.stroke = sc >= 75 ? "#10b981" : sc >= 45 ? "#f59e0b" : "#f43f5e";
+
+      const risk = res.risk_level || "Moderate Risk";
+      const rb = document.getElementById("riskBadge");
+      rb.textContent = risk;
+      rb.className = "inline-block px-2.5 py-0.5 rounded-full text-xs font-bold uppercase " +
+        (risk.toLowerCase().includes("high")
+          ? "bg-rose-500/20 text-rose-300"
+          : risk.toLowerCase().includes("low")
+          ? "bg-emerald-500/20 text-emerald-300"
+          : "bg-amber-500/20 text-amber-300");
+
+      const nc = res.non_compliant_clauses || [];
+      document.getElementById("nonCompliantList").innerHTML = nc.length
+        ? nc.map((x, i) =>
+            '<div class="rounded-xl bg-slate-900/90 border border-rose-500/25 p-4 space-y-2 text-xs">' +
+              '<div class="font-bold uppercase text-rose-300">' + esc(x.dpdp_citation) + '</div>' +
+              '<div class="italic text-slate-400">"' + esc(x.clause_quote) + '"</div>' +
+              '<div class="text-slate-200"><strong class="text-rose-300">Gap:</strong> ' + esc(x.issue) + '</div>' +
+              '<div class="rounded-lg bg-emerald-950/50 border border-emerald-500/25 p-3 space-y-1">' +
+                '<div class="flex items-center justify-between">' +
+                  '<span class="font-bold uppercase text-emerald-300">Compliant Rewrite</span>' +
+                  '<button type="button" onclick="copyText(this, \'rw-' + i + '\')" class="px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300">Copy</button>' +
+                '</div>' +
+                '<div id="rw-' + i + '" class="text-emerald-100">' + esc(x.suggested_rewrite) + '</div>' +
+              '</div>' +
+            '</div>'
+          ).join("")
+        : '<div class="text-xs text-slate-400">No major violations detected.</div>';
+
+      const cc = res.compliant_clauses || [];
+      document.getElementById("compliantList").innerHTML = cc.length
+        ? cc.map(x =>
+            '<div class="rounded-xl bg-slate-900/80 border border-emerald-500/20 p-3 text-xs space-y-1">' +
+              '<div class="font-bold uppercase text-emerald-400">' + esc(x.dpdp_citation) + '</div>' +
+              '<div class="text-slate-200">' + esc(x.requirement) + '</div>' +
+            '</div>'
+          ).join("")
+        : '<div class="text-xs text-slate-400">None highlighted.</div>';
+
+      const cl = res.action_checklist || [];
+      document.getElementById("checklistItems").innerHTML = cl.length
+        ? cl.map(s => '<li>' + esc(s) + '</li>').join("")
+        : '<li class="list-none text-slate-400">No checklist items returned.</li>';
+    }
+
+    function copyText(btn, id) {
+      const txt = document.getElementById(id).innerText;
+      navigator.clipboard.writeText(txt);
+      btn.textContent = "Copied!";
+      setTimeout(() => { btn.textContent = "Copy"; }, 1500);
+    }
+
+    async function downloadPdf() {
+      if (!currentAuditResult) return;
+      const r = await fetch("/api/download-pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ audit_result: currentAuditResult })
+      });
+      if (!r.ok) return alert("Could not generate PDF.");
+      const url = URL.createObjectURL(await r.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "DPDP_Remediation_Report.pdf";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function askQuick(q) {
+      document.getElementById("chatInput").value = q;
+      sendChat();
+    }
+
+    async function sendChat() {
+      const inp = document.getElementById("chatInput");
+      const q = inp.value.trim();
+      if (!q || !currentPolicyText) return;
+
+      const box = document.getElementById("chatBox");
+      box.innerHTML += '<div class="bg-indigo-600 text-white p-2.5 rounded-xl ml-8">' + esc(q) + '</div>';
+      inp.value = "";
+      box.scrollTop = box.scrollHeight;
+
+      try {
+        const r = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ policy_text: currentPolicyText, question: q })
+        });
+        const d = await r.json();
+        box.innerHTML += '<div class="bg-slate-800 border border-slate-700 text-slate-200 p-2.5 rounded-xl mr-6 whitespace-pre-line">' + esc(d.answer || d.detail) + '</div>';
+      } catch (e) {
+        box.innerHTML += '<div class="bg-rose-900/40 text-rose-300 p-2.5 rounded-xl mr-6">' + esc(e.message) + '</div>';
+      }
+      box.scrollTop = box.scrollHeight;
+    }
+  </script>
+</body>
+</html>
+
